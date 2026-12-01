@@ -1,5 +1,8 @@
 #include <stdio.h>
+#include "mymalloc.h"
 
 int main() {
-    printf("Hello World");
+    my_malloc(5);
+
+    my_malloc(7);
 }
