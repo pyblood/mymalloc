@@ -1,1 +1,19 @@
-main
+# binaries from the Makefile
+/main
+/test
+
+# build artifacts
+*.o
+*.a
+*.so
+
+# debug / core files
+core
+core.*
+*.dSYM/
+vgcore.*
+
+# editors
+.vscode/
+.idea/
+*.swp
