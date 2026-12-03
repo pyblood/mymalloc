@@ -14,14 +14,15 @@ typedef struct {
     bool lock;
 } malloc_header;
 
-typedef struct { 
+typedef struct block_header{ 
     uint32_t marker;
-    struct malloc_block *prev;
-    struct malloc_block *next;
+    struct block_header *prev;
+    struct block_header *next;
     uint32_t length;
     bool in_use;
-} malloc_block;
+} block_header;
 
-static inline size_t heap_size();
-static inline char *heap_end();
-int *my_malloc(size_t size);
+block_header *init_block(char *idx, size_t size);
+void *my_malloc(size_t size);
+void *add_block(size_t size);
+block_header *find_new_block(size_t size);

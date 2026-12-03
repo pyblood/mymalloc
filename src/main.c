@@ -2,7 +2,6 @@
 #include "mymalloc.h"
 
 int main() {
-    my_malloc(5);
-
-    my_malloc(7);
+    my_malloc(32);
+    my_malloc(6208);
 }
