@@ -9,12 +9,33 @@
 static malloc_header *heap;
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
 
+// static function declarations
+static size_t heap_size(void);
+static void *heap_end(void);
+static void *heap_start(void);
+static int init_heap(void);
+static block_header *init_block(void *addr, size_t size);
+static void *grow(size_t size);
+static void *add_block(size_t size);
+static block_header *find_new_block(size_t size);
 
-static inline size_t heap_size(void) {
+void *my_malloc(size_t size) {
+    if (size == 0 || size > SIZE_MAX - sizeof(block_header) - PAGE_SIZE - ALIGN) return NULL;
+    
+    size = (size + ALIGN - 1) & ~(size_t)(ALIGN - 1);
+
+    pthread_mutex_lock(&mu);
+    void *loc = init_heap() ? add_block(size) : NULL;
+    pthread_mutex_unlock(&mu);
+
+    return loc;
+}
+
+static size_t heap_size(void) {
     return (size_t)heap->numPages * PAGE_SIZE;
 }
 
-static inline void *heap_end(void) {
+static void *heap_end(void) {
     return (char *)heap + heap_size();
 }
 
@@ -39,7 +60,7 @@ static int init_heap(void) {
     return 1;
 }
 
-block_header *init_block(void *addr, size_t size) {
+static block_header *init_block(void *addr, size_t size) {
     block_header *block = (block_header *) addr;
     
     block->marker = BLOCK_MARKER;
@@ -51,19 +72,7 @@ block_header *init_block(void *addr, size_t size) {
     return block;
 }
 
-void *my_malloc(size_t size) {
-    if (size == 0 || size > SIZE_MAX - sizeof(block_header) - PAGE_SIZE - ALIGN) return NULL;
-    
-    size = (size + ALIGN - 1) & ~(size_t)(ALIGN - 1);
-
-    pthread_mutex_lock(&mu);
-    void *loc = init_heap() ? add_block(size) : NULL;
-    pthread_mutex_unlock(&mu);
-
-    return loc;
-}
-
-void *grow(size_t size) {
+static void *grow(size_t size) {
     size_t grow_bytes = (size + sizeof(block_header) + PAGE_SIZE - 1) / PAGE_SIZE * PAGE_SIZE;
     void *end = heap_end();
 
@@ -85,7 +94,7 @@ void *grow(size_t size) {
     return block;
 }
 
-void *add_block(size_t size) {
+static void *add_block(size_t size) {
     // get block
     block_header *block = (block_header *)find_new_block(size);
 
@@ -108,7 +117,7 @@ void *add_block(size_t size) {
     return (char *)block + sizeof(block_header);
 }
 
-block_header *find_new_block(size_t size) {
+static block_header *find_new_block(size_t size) {
     block_header *current = heap_start();
     block_header *smallest = NULL;
 

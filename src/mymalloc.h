@@ -21,7 +21,4 @@ typedef struct block_header{
     bool in_use;
 } block_header;
 
-block_header *init_block(void *addr, size_t size);
 void *my_malloc(size_t size);
-void *add_block(size_t size);
-block_header *find_new_block(size_t size);
