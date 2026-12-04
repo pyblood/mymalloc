@@ -22,3 +22,4 @@ typedef struct block_header{
 } block_header;
 
 void *my_malloc(size_t size);
+int my_free(void *ptr);

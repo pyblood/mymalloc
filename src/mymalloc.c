@@ -18,6 +18,7 @@ static block_header *init_block(void *addr, size_t size);
 static void *grow(size_t size);
 static void *add_block(size_t size);
 static block_header *find_new_block(size_t size);
+static block_header *coalesce(block_header *left, block_header *right);
 
 void *my_malloc(size_t size) {
     if (size == 0 || size > SIZE_MAX - sizeof(block_header) - PAGE_SIZE - ALIGN) return NULL;
@@ -29,6 +30,37 @@ void *my_malloc(size_t size) {
     pthread_mutex_unlock(&mu);
 
     return loc;
+}
+
+int my_free(void *ptr) {
+    if (!ptr)return 0;
+
+    pthread_mutex_lock(&mu);
+    block_header *free_block = (block_header *)((char *) ptr - sizeof(block_header));
+    if (free_block->marker != BLOCK_MARKER || !free_block->in_use) {
+        pthread_mutex_unlock(&mu);
+        return -1;
+    }
+    free_block->in_use = false;
+    // coalesce forward
+    if (free_block->next && !free_block->next->in_use) free_block = coalesce(free_block, free_block->next); 
+    // coalesce backward
+    if (free_block->prev && !free_block->prev->in_use) free_block = coalesce(free_block->prev, free_block);
+    pthread_mutex_unlock(&mu);
+
+    return 1;
+}
+
+static block_header *coalesce(block_header *left, block_header *right) {
+    if ((left->marker != BLOCK_MARKER && !left->in_use) || (right->marker != BLOCK_MARKER && !right->in_use)) return NULL;
+    
+
+    left->length += right->length + sizeof(block_header);
+    heap->numBlocks--;
+    right->marker = 0;
+    left->next = right->next;
+
+    return left;
 }
 
 static size_t heap_size(void) {
