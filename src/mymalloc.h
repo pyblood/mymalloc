@@ -9,20 +9,19 @@
 
 typedef struct {
     uint32_t marker;
-    uint32_t numBlocks;
-    uint16_t numPages;
-    bool lock;
+    size_t numBlocks;
+    size_t numPages;
 } malloc_header;
 
 typedef struct block_header{ 
     uint32_t marker;
     struct block_header *prev;
     struct block_header *next;
-    uint32_t length;
+    size_t length;
     bool in_use;
 } block_header;
 
-block_header *init_block(char *idx, size_t size);
+block_header *init_block(void *addr, size_t size);
 void *my_malloc(size_t size);
 void *add_block(size_t size);
 block_header *find_new_block(size_t size);
