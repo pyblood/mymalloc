@@ -1,6 +1,6 @@
 # binaries from the Makefile
 /main
-/test
+bin/
 
 # build artifacts
 *.o
