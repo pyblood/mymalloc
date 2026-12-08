@@ -1,4 +1,3 @@
-// tests/test_mymalloc.c
 #include <assert.h>
 #include <pthread.h>
 #include <stdint.h>
