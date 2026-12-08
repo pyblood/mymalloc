@@ -1,12 +1,15 @@
 # mymalloc
 
 A from-scratch `malloc` implementation in C, built on `sbrk`. I wrote it to learn how
-allocators work: block layout, free-space search, splitting, and the tradeoffs between them.
+allocators work and to get hands-on experience with systems programming. In this project I learned about block layout,
+free-space search, splitting, coalescing, and the tradeoffs between them.
 
 ## Status
 
 - [x] `my_malloc` with best-fit search and block splitting
-- [ ] `my_free` and coalescing of adjacent free blocks
+- [x] `my_free` and coalescing of adjacent free blocks
+- [x] Thread safety via a global mutex
+- [x] Unit tests for `my_malloc` and `my_free`
 - [ ] `calloc` / `realloc`
 - [ ] Treap index for free blocks
 - [ ] Benchmarks against glibc malloc
@@ -18,7 +21,12 @@ allocators work: block layout, free-space search, splitting, and the tradeoffs b
 #include "mymalloc.h"
 
 int *a = my_malloc(10 * sizeof *a);
+my_free(a);
 ```
+
+`my_malloc` returns `NULL` for a zero-size request or when the heap can't grow.
+`my_free` returns `1` on success, `0` for `NULL`, and `-1` for a pointer that isn't a
+live allocation (bad pointer or double free).
 
 ## Design
 
@@ -39,21 +47,34 @@ walking the list when it hits garbage.
 ### Allocation
 
 `my_malloc` initializes the heap on first use, then searches the whole list for the
-**best fit**: the smallest free block that can hold the request plus a header for the
-remainder. If nothing fits, it grows the heap by enough pages to cover the request.
+**best fit** (smallest block of memory that can hold the request). If nothing fits, it grows
+the heap by enough pages to cover the request.
 
 ### Splitting
 
 The chosen block is trimmed to the requested size and the leftover space becomes a new
 free block, linked in after it.
 
+### Freeing and coalescing
+
+`my_free` checks the block's marker and `in_use` flag, which catches double frees and
+pointers that didn't come from `my_malloc`. It then marks the block free and merges it
+with its next and previous neighbors if they are free too. A merged-away header has its
+marker cleared, so a stale pointer into it is rejected on a later free. Because the heap
+is always contiguous, list neighbors are always physical neighbors, which is what makes
+merging by list order safe.
+
+### Thread safety
+
+A single global mutex guards the whole heap. `my_malloc` and `my_free` each take it for
+their full duration.
+
 ## Known limitations
 
-- Search is O(n): every `my_malloc` walks the entire block list.
-- Free blocks are never merged, so the heap fragments over time (`my_free` and coalescing are not written yet).
+- Search is O(n): every `my_malloc` walks the entire block list.    
 - No alignment guarantee on returned pointers.
-- Not thread-safe. The lock flag is a placeholder and is not atomic.
 - Assumes it is the only user of `sbrk`.
+-  The heap never shrinks. Freed memory stays in the heap and is not returned to the OS.
 
 ## Roadmap
 
