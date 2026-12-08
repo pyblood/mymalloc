@@ -108,7 +108,7 @@ static void *grow(size_t size) {
     size_t grow_bytes = (size + sizeof(block_header) + PAGE_SIZE - 1) / PAGE_SIZE * PAGE_SIZE;
     void *end = heap_end();
 
-    if (sbrk(grow_bytes) != end) return NULL;
+    if (sbrk(0) != end || sbrk(grow_bytes) != end) return NULL;
     heap->numPages += grow_bytes / PAGE_SIZE;
 
     block_header *last = heap_start();

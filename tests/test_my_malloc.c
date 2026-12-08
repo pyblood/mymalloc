@@ -128,10 +128,12 @@ static void test_alternating_tiny_huge(void) {
 static void test_foreign_sbrk(void) {
     char *a = my_malloc(64);
     memset(a, 0x11, 64);
-    assert(sbrk(100) != (void *)-1);        
-    char *b = my_malloc(3 * PAGE_SIZE);     
-    assert(b);
-    memset(b, 0x22, 3 * PAGE_SIZE);
+    assert(sbrk(100) != (void *)-1);
+    assert(my_malloc(3 * PAGE_SIZE) == NULL);    
+    assert((unsigned char)a[63] == 0x11);
+    char *c = my_malloc(64);
+    assert(c && c != a);
+    memset(c, 0x22, 64);
     assert((unsigned char)a[63] == 0x11);
 }
 
